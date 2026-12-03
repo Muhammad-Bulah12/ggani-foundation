@@ -183,7 +183,7 @@ function syncPublicProgramsPage($programs) {
             $cardsHtml .= "          <h3 class=\"program-title\">{$title}</h3>\n";
             $cardsHtml .= "          <p class=\"program-desc\">{$desc}</p>\n";
             $cardsHtml .= "          <a href=\"{$link}\" class=\"program-action-link\">\n";
-            $cardsHtml .= "            <span>{$actionText}</span>\n";
+            $cardsHtml .= "            <span>{$\actionText}</span>\n";
             $cardsHtml .= "            <span>&rarr;</span>\n";
             $cardsHtml .= "          </a>\n";
             $cardsHtml .= "        </div>\n";
