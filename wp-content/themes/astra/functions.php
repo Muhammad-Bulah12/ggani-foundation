@@ -224,10 +224,10 @@ add_action('astra_header_before', function() {
         $text = htmlspecialchars($settings['announcement']['text'] ?? '');
         $btnText = htmlspecialchars($settings['announcement']['btn_text'] ?? 'Learn More');
         $btnUrl = htmlspecialchars($settings['announcement']['btn_url'] ?? '#');
-        echo '<div id="ggani-announcement-bar" style="background: linear-gradient(90deg, #012104 0%, #377A00 100%); color: #ffffff; padding: 11px 20px; text-align: center; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; z-index: 999999; box-shadow: 0 3px 10px rgba(0,0,0,0.2); font-family: inherit;">';
+        echo '<div id="ggani-announcement-bar" style="background: linear-gradient(90deg, #0b3d1e 0%, #1a5c1a 100%); color: #ffffff; padding: 11px 20px; text-align: center; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; z-index: 999999; box-shadow: 0 3px 10px rgba(0,0,0,0.2); font-family: inherit;">';
         echo '<span style="display: inline-flex; align-items: center; gap: 8px;"><span>📢</span> <span>' . $text . '</span></span>';
         if ($btnText && $btnUrl) {
-            echo '<a href="' . $btnUrl . '" style="background: #ffffff; color: #377A00; padding: 4px 15px; border-radius: 20px; font-size: 13px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); transition: transform 0.2s;" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'scale(1)\'">' . $btnText . ' &rarr;</a>';
+            echo '<a href="' . $btnUrl . '" style="background: #ffffff; color: #1a5c1a; padding: 4px 15px; border-radius: 20px; font-size: 13px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); transition: transform 0.2s;" onmouseover="this.style.transform=\'scale(1.05)\'" onmouseout="this.style.transform=\'scale(1)\'">' . $btnText . ' &rarr;</a>';
         }
         echo '</div>';
     }
@@ -413,7 +413,7 @@ add_action('template_redirect', function() {
         );
 
         // 1. Desktop Header: Add "Donate" button alongside "Get Involved"
-        $headerDonateBtn = '<div class="ast-builder-layout-element ast-flex site-header-focus-item ast-header-button-donate"><div class="ast-builder-button-wrap"><a class="ast-custom-button-link" href="' . $donateUrl . '" role="button" aria-label="Donate"><div class="ast-custom-button" style="background-color: #377A00; border-color: #377A00; color: #ffffff; box-shadow: 0 4px 12px rgba(55, 122, 0, 0.25);">❤ Donate</div></a></div></div>';
+        $headerDonateBtn = '<div class="ast-builder-layout-element ast-flex site-header-focus-item ast-header-button-donate"><div class="ast-builder-button-wrap"><a class="ast-custom-button-link" href="' . $donateUrl . '" role="button" aria-label="Donate"><div class="ast-custom-button" style="background-color: #1a5c1a; border-color: #1a5c1a; color: #ffffff; box-shadow: 0 4px 12px rgba(26, 92, 26, 0.25);">Donate Today</div></a></div></div>';
         $buffer = preg_replace(
             '/(<div class="ast-builder-layout-element[^>]*ast-header-button-1"[^>]*>.*?<\/div>\s*<\/div>)/s',
             '$1' . $headerDonateBtn,
@@ -422,7 +422,7 @@ add_action('template_redirect', function() {
         );
 
         // 2. Mobile Menu & Footer Menu: Append "Donate" link
-        $mobileDonateItem = '<li class="menu-item"><a href="' . $donateUrl . '" class="menu-link" style="color: #377A00; font-weight: 700;">❤ Donate</a></li></ul>';
+        $mobileDonateItem = '<li class="menu-item"><a href="' . $donateUrl . '" class="menu-link" style="color: #1a5c1a; font-weight: 700;">Donate Today</a></li></ul>';
         $buffer = preg_replace('/(<ul id="ast-hf-mobile-menu"[^>]*>.*?)<\/ul>/s', '$1' . $mobileDonateItem, $buffer, 1);
         $buffer = preg_replace('/(<ul id="astra-footer-menu"[^>]*>.*?)<\/ul>/s', '$1' . $mobileDonateItem, $buffer, 1);
 

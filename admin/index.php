@@ -23,6 +23,8 @@ function get_db() {
     return new PDO("mysql:host={$host};port={$port};dbname={$name}", $user, $pass, $options);
 }
 
+require_once __DIR__ . '/tournaments_lib.php';
+
 // File paths
 $galleryDir = __DIR__ . '/../wp-content/uploads/gallery/';
 $galleryFile = $galleryDir . 'gallery_items.json';
@@ -183,7 +185,7 @@ function syncPublicProgramsPage($programs) {
             $cardsHtml .= "          <h3 class=\"program-title\">{$title}</h3>\n";
             $cardsHtml .= "          <p class=\"program-desc\">{$desc}</p>\n";
             $cardsHtml .= "          <a href=\"{$link}\" class=\"program-action-link\">\n";
-            $cardsHtml .= "            <span>{$\actionText}</span>\n";
+            $cardsHtml .= "            <span>{$actionText}</span>\n";
             $cardsHtml .= "            <span>&rarr;</span>\n";
             $cardsHtml .= "          </a>\n";
             $cardsHtml .= "        </div>\n";
@@ -414,6 +416,72 @@ if (!empty($_SESSION['ggani_admin_logged'])) {
         }
     }
 
+    // --- TAB: TOURNAMENTS ACTIONS (stored in DB, rendered on Programs page) ---
+    $tournaments = [];
+    try { $tournaments = ggani_get_tournaments(get_db()); } catch (Exception $e) { $tournaments = ggani_default_tournaments(); }
+    $tournamentsDir = __DIR__ . '/../wp-content/uploads/tournaments/';
+
+    if (isset($_POST['action']) && $_POST['action'] === 'tournament_delete') {
+        $delId = intval($_POST['tournament_id'] ?? 0);
+        $tournaments = array_values(array_filter($tournaments, function ($t) use ($delId) { return intval($t['id']) !== $delId; }));
+        try {
+            $pdo = get_db();
+            ggani_save_tournaments($pdo, $tournaments);
+            ggani_sync_tournaments_page($pdo, $tournaments);
+            $actionMsg = "Tournament removed and the Programs page updated!";
+        } catch (Exception $e) { $actionError = "Could not save: " . $e->getMessage(); }
+        $currentTab = 'tournaments';
+    }
+
+    if (isset($_POST['action']) && $_POST['action'] === 'tournament_save') {
+        $tid = intval($_POST['tournament_id'] ?? 0);
+        $statuses = array_keys(ggani_status_labels());
+        $status = in_array($_POST['status'] ?? '', $statuses) ? $_POST['status'] : 'coming_soon';
+        $entry = [
+            'id' => $tid > 0 ? $tid : time(),
+            'city' => trim($_POST['city'] ?? ''),
+            'name' => trim($_POST['name'] ?? 'Annual Tennis Tournament'),
+            'status' => $status,
+            'date' => trim($_POST['date'] ?? ''),
+            'venue' => trim($_POST['venue'] ?? ''),
+            'desc' => trim($_POST['desc'] ?? ''),
+            'button_text' => trim($_POST['button_text'] ?? ''),
+            'button_url' => trim($_POST['button_url'] ?? ''),
+            'image' => trim($_POST['existing_image'] ?? ''),
+        ];
+        if (isset($_FILES['tournament_image']) && $_FILES['tournament_image']['error'] === UPLOAD_ERR_OK) {
+            $ext = strtolower(pathinfo($_FILES['tournament_image']['name'], PATHINFO_EXTENSION));
+            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'])) {
+                if (!is_dir($tournamentsDir)) { @mkdir($tournamentsDir, 0755, true); }
+                $fn = 'tournament_' . time() . '_' . mt_rand(100, 999) . '.' . $ext;
+                if (move_uploaded_file($_FILES['tournament_image']['tmp_name'], $tournamentsDir . $fn)) {
+                    $entry['image'] = 'http://localhost/Ggani_Foundation/wp-content/uploads/tournaments/' . $fn;
+                }
+            }
+        }
+        if ($entry['city'] === '') {
+            $actionError = "Please enter the host city (e.g. Lagos, Nigeria).";
+        } else {
+            $found = false;
+            foreach ($tournaments as &$t) {
+                if ($tid > 0 && intval($t['id']) === $tid) {
+                    if ($entry['image'] === '') $entry['image'] = $t['image'] ?? '';
+                    $t = $entry; $found = true; break;
+                }
+            }
+            unset($t);
+            if (!$found) $tournaments[] = $entry;
+            try {
+                $pdo = get_db();
+                ggani_save_tournaments($pdo, $tournaments);
+                $synced = ggani_sync_tournaments_page($pdo, $tournaments);
+                $actionMsg = $found ? "Tournament updated and live on the Programs page!" : "New tournament added and live on the Programs page!";
+                if (!$synced) $actionError = "Saved, but the Programs page section was not found to update.";
+            } catch (Exception $e) { $actionError = "Could not save: " . $e->getMessage(); }
+        }
+        $currentTab = 'tournaments';
+    }
+
     // --- TAB 3: IMPACT STATS ACTIONS ---
     if (isset($_POST['action']) && $_POST['action'] === 'save_impact') {
         $siteSettings['impact'] = [
@@ -475,10 +543,10 @@ if (!empty($_SESSION['ggani_admin_logged'])) {
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary: #377A00;
-      --primary-dark: #275800;
+      --primary: #1a5c1a;
+      --primary-dark: #0b3d1e;
       --primary-light: #EAF7EB;
-      --accent: #012104;
+      --accent: #0b3d1e;
       --dark: #151716;
       --gray-50: #f8fafc;
       --gray-100: #f1f5f9;
@@ -955,6 +1023,10 @@ if (!empty($_SESSION['ggani_admin_logged'])) {
         <span>🎾 Programs & Initiatives</span>
         <span class="badge-pill"><?= count($programsItems) ?></span>
       </a>
+      <a href="?tab=tournaments" class="tab-btn <?= $currentTab === 'tournaments' ? 'active' : '' ?>">
+        <span>🏆 Tournaments &amp; Events</span>
+        <span class="badge-pill"><?= count($tournaments ?? []) ?></span>
+      </a>
       <a href="?tab=impact" class="tab-btn <?= $currentTab === 'impact' ? 'active' : '' ?>">
         <span>📊 Impact Milestones</span>
       </a>
@@ -1174,6 +1246,126 @@ if (!empty($_SESSION['ggani_admin_logged'])) {
       </script>
 
     <!-- TAB 3: IMPACT MILESTONES -->
+    <!-- TAB: TOURNAMENTS & EVENTS -->
+    <?php elseif ($currentTab === 'tournaments'): ?>
+      <?php $stLabels = ggani_status_labels(); ?>
+      <div class="card">
+        <h2 class="card-title" id="t_form_title">Add / Edit Tournament</h2>
+        <p class="card-desc">Whatever you save here appears instantly on the public <strong>Programs</strong> page under <em>Foundation Events</em>. Leave status as <strong>Coming Soon</strong> until details are ready, then switch to <strong>Registration Open</strong> and add the date, venue and a registration link.</p>
+
+        <form method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="action" value="tournament_save">
+          <input type="hidden" name="tournament_id" id="t_id" value="0">
+          <input type="hidden" name="existing_image" id="t_existing_image" value="">
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Host City *</label>
+              <input type="text" name="city" id="t_city" class="form-input" placeholder="e.g. Lagos, Nigeria" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tournament Name</label>
+              <input type="text" name="name" id="t_name" class="form-input" placeholder="e.g. Annual Tennis Tournament 2027" value="Annual Tennis Tournament">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select name="status" id="t_status" class="form-select">
+                <?php foreach ($stLabels as $k => $lbl): ?>
+                  <option value="<?= $k ?>"><?= htmlspecialchars($lbl) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date(s)</label>
+              <input type="text" name="date" id="t_date" class="form-input" placeholder="e.g. March 14 – 16, 2027">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Venue / Location</label>
+              <input type="text" name="venue" id="t_venue" class="form-input" placeholder="e.g. Lagos Lawn Tennis Club, Onikan">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Button Text (optional)</label>
+              <input type="text" name="button_text" id="t_button_text" class="form-input" placeholder="e.g. Register Now">
+            </div>
+            <div class="form-group full-width">
+              <label class="form-label">Button Link (registration / details URL)</label>
+              <input type="text" name="button_url" id="t_button_url" class="form-input" placeholder="https://... or /Ggani_Foundation/contact/">
+            </div>
+            <div class="form-group full-width">
+              <label class="form-label">Description / Details</label>
+              <textarea name="desc" id="t_desc" class="form-textarea" placeholder="Schedule, age groups, how to enter, what players receive..."></textarea>
+            </div>
+            <div class="form-group full-width">
+              <label class="form-label">Card Photo (upload new or keep existing)</label>
+              <div class="file-drop-area" onclick="document.getElementById('t_file_input').click()">
+                <div class="file-drop-icon">🏆</div>
+                <div style="font-weight: 700; font-size: 14.5px; color: var(--accent); margin-bottom: 4px;">Click to select a photo for this tournament card</div>
+                <div style="font-size: 13px; color: var(--gray-600);" id="t_file_chosen">JPG, PNG, WEBP (leave blank to keep the current photo)</div>
+                <input type="file" id="t_file_input" name="tournament_image" accept="image/*" style="display:none;" onchange="document.getElementById('t_file_chosen').textContent = this.files[0] ? this.files[0].name : 'JPG, PNG, WEBP (leave blank to keep the current photo)'">
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <button type="submit" class="btn btn-primary"><span>Save &amp; Publish Tournament &rarr;</span></button>
+            <button type="button" class="btn btn-secondary" id="t_reset_btn" style="display:none;" onclick="resetTournamentForm()"><span>Cancel Edit</span></button>
+            <a href="/Ggani_Foundation/programs/#tournaments" target="_blank" class="btn btn-secondary"><span>Preview Programs Page &rarr;</span></a>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Live Tournaments (<?= count($tournaments) ?>)</h2>
+        <p class="card-desc">These cards are currently shown on the public Programs page.</p>
+        <div class="items-grid">
+          <?php foreach ($tournaments as $t): ?>
+            <div class="item-card">
+              <?php if (!empty($t['image'])): ?><img src="<?= htmlspecialchars($t['image']) ?>" alt="" class="item-card-img" loading="lazy"><?php endif; ?>
+              <div class="item-card-body">
+                <span class="item-pill"><?= htmlspecialchars($stLabels[$t['status']] ?? $t['status']) ?></span>
+                <h3 class="item-title"><?= htmlspecialchars($t['city']) ?> &mdash; <?= htmlspecialchars($t['name']) ?></h3>
+                <p class="item-desc"><?= htmlspecialchars(trim(($t['date'] ?? '') . ' ' . (($t['venue'] ?? '') ? '• ' . $t['venue'] : '')) ?: 'No date or venue added yet.') ?></p>
+                <div class="item-actions">
+                  <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;" onclick='editTournament(<?= json_encode($t, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>Edit</button>
+                  <form method="POST" onsubmit="return confirm('Remove this tournament from the Programs page?');" style="margin:0;">
+                    <input type="hidden" name="action" value="tournament_delete">
+                    <input type="hidden" name="tournament_id" value="<?= intval($t['id']) ?>">
+                    <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12.5px;">Delete</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      </div>
+
+      <script>
+        function editTournament(t) {
+          document.getElementById('t_id').value = t.id;
+          document.getElementById('t_existing_image').value = t.image || '';
+          document.getElementById('t_city').value = t.city || '';
+          document.getElementById('t_name').value = t.name || '';
+          document.getElementById('t_status').value = t.status || 'coming_soon';
+          document.getElementById('t_date').value = t.date || '';
+          document.getElementById('t_venue').value = t.venue || '';
+          document.getElementById('t_button_text').value = t.button_text || '';
+          document.getElementById('t_button_url').value = t.button_url || '';
+          document.getElementById('t_desc').value = t.desc || '';
+          document.getElementById('t_form_title').textContent = 'Edit Tournament: ' + (t.city || '');
+          document.getElementById('t_reset_btn').style.display = 'inline-flex';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function resetTournamentForm() {
+          ['t_id'].forEach(function (i) { document.getElementById(i).value = '0'; });
+          ['t_existing_image','t_city','t_date','t_venue','t_button_text','t_button_url','t_desc'].forEach(function (i) { document.getElementById(i).value = ''; });
+          document.getElementById('t_name').value = 'Annual Tennis Tournament';
+          document.getElementById('t_status').value = 'coming_soon';
+          document.getElementById('t_form_title').textContent = 'Add / Edit Tournament';
+          document.getElementById('t_reset_btn').style.display = 'none';
+        }
+      </script>
+
+    <!-- TAB 3: IMPACT -->
     <?php elseif ($currentTab === 'impact'): ?>
       <?php $impact = $siteSettings['impact'] ?? []; ?>
       <div class="card">
