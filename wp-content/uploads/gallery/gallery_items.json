@@ -41,11 +41,11 @@
     },
     {
         "id": 106,
-        "title": "Serving Practice & Youth Drills",
+        "title": "1-on-1 Coaching & Youth Drills",
         "category": "mentorship",
         "category_label": "Youth Mentorship",
-        "desc": "One-on-one coaching for technique, posture, and athletic confidence.",
-        "url": "http://localhost/Ggani_Foundation/wp-content/uploads/2025/05/tennis-boy.jpg"
+        "desc": "Coach Gani guiding young players one-on-one at the net to build technique, footwork, and confidence.",
+        "url": "http://localhost/Ggani_Foundation/wp-content/uploads/gallery/youth_coaching_drill.jpg"
     },
     {
         "id": 107,
@@ -62,5 +62,45 @@
         "category_label": "Tournaments",
         "desc": "Dynamic group drills building hand-eye coordination and court movement.",
         "url": "http://localhost/Ggani_Foundation/wp-content/uploads/gallery/inspiring_journey_banner.jpg"
+    },
+    {
+        "id": 109,
+        "title": "Junior Tournament Trophy Winner",
+        "category": "tournaments",
+        "category_label": "Tournaments",
+        "desc": "Coach Gani celebrating alongside a smiling young champion holding her tournament trophy on court.",
+        "url": "http://localhost/Ggani_Foundation/wp-content/uploads/gallery/gani_with_trophy_player.jpg"
+    },
+    {
+        "id": 110,
+        "title": "USTA Junior Team Tennis Medalists",
+        "category": "tournaments",
+        "category_label": "Tournaments",
+        "desc": "Coach Gani and six proud Junior Team Tennis players wearing their tournament medals on court.",
+        "url": "http://localhost/Ggani_Foundation/wp-content/uploads/gallery/junior_medalists_group.jpg"
+    },
+    {
+        "id": 111,
+        "title": "Community Tennis & Adult League",
+        "category": "mentorship",
+        "category_label": "Youth Mentorship",
+        "desc": "Community players and supporters gathering at the net to celebrate health, friendship, and the love of tennis.",
+        "url": "http://localhost/Ggani_Foundation/wp-content/uploads/gallery/community_tennis_group.jpg"
+    },
+    {
+        "id": 112,
+        "title": "Equipped & Ready for the Court",
+        "category": "equipment",
+        "category_label": "Equipment Access",
+        "desc": "Young athletes arriving ready to compete with tennis rackets, bags, and proper court gear.",
+        "url": "http://localhost/Ggani_Foundation/wp-content/uploads/gallery/youth_players_court_gear.jpg"
+    },
+    {
+        "id": 113,
+        "title": "Junior Champions Lineup",
+        "category": "tournaments",
+        "category_label": "Tournaments",
+        "desc": "Eight junior players proudly displaying their medals alongside Coach Gani after a tournament showcase.",
+        "url": "http://localhost/Ggani_Foundation/wp-content/uploads/gallery/junior_team_medalists_8.jpg"
     }
 ]
