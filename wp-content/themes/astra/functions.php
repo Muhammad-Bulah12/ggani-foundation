@@ -374,7 +374,7 @@ add_action('template_redirect', function() {
             .uagb-block-2a03356b .uagb-ifb-button-wrapper a.wp-block-button__link {
                 margin: 0 !important;
                 white-space: nowrap !important;
-                border-radius: 8px !important;
+                border-radius: 999px !important;
             }
             .uagb-tm__image img.uagb-tm-img-src {
                 width: 56px !important;
